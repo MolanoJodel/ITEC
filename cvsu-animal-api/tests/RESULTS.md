@@ -1,6 +1,6 @@
 # API test results
 
-All 32 documented test cases passed against the localhost API using PHP 8.4.27 and MariaDB 11.8.9. The suite used a fresh test database with synthetic data.
+All 32 documented test cases passed through the Python HTTP runner on XAMPP Apache 2.4.58 (port 80), PHP 8.0.30, and MariaDB 10.4.32. Postman CLI 1.97.3 independently passed the same 32 cases (36 requests including setup and verification, 72 assertions, zero failures). Each run used a fresh disposable database with synthetic data and a five-second test session timeout.
 
 | Case | Method | Expected HTTP | Observed HTTP | Result |
 | --- | --- | ---: | ---: | --- |

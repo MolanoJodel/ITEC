@@ -7,8 +7,8 @@ their own PHP handlers and authentication.
 ## Run the API test suite locally
 
 Use PHP 8.0 or newer with mysqli (mysqlnd), mbstring and fileinfo, MariaDB or
-MySQL, and Python 3. From the repository root, create a **fresh, empty test
-database** called `cvsu_animal_api_test` and import
+MySQL, and Python 3. From the repository root, create a **fresh disposable test
+database**, set `CAMPUS_API_DB_NAME` to its name, and import
 `cvsu-animal-api/tests/schema.sql`. The schema contains no reports or accounts.
 Use phpMyAdmin or the MySQL client to import it.
 
@@ -57,6 +57,9 @@ its own 404 for this URL, check that the site URL works and that the PHP
 handler for the API directory accepts path info (`AcceptPathInfo On`).
 The shorter route requires `mod_rewrite` and permission for the included
 `.htaccess` rules. Keep the percent-encoded space in the URL.
+
+Verified on Windows with Apache 2.4.58 port 80, PHP 8.0.30 through Apache
+(with mysqli/mysqlnd, mbstring, fileinfo, and sessions), and MariaDB 10.4.32.
 
 ### Prepare the isolated fixture
 
@@ -130,7 +133,7 @@ The shorter route requires `mod_rewrite` and permission for the included
    starting conditions. TC-031 waits for the five-second timeout.
 5. Start with a fresh disposable fixture for each full run. Clear saved
    session values if the run stops early. For evidence, use the results of
-   TC-001, TC-006, TC-010, TC-012, TC-015, TC-019, TC-021, TC-023, TC-025,
+   TC-001, TC-006, TC-010, TC-012, TC-017, TC-019, TC-021, TC-023, TC-025,
    TC-027, and TC-032. Redact credentials, cookies, CSRF tokens, and personal
    information before sharing captures or exports.
 
@@ -138,3 +141,13 @@ The Python runner also supports Apache. Set `CAMPUS_API_BASE_URL` to
 the login URL through `index.php`, omit `/auth/login`, and use a fresh
 fixture separate from the Postman run. The runner defaults to the standalone
 PHP server on port 8765.
+
+Postman CLI can also run the collection locally. From the repository root,
+set the three variables above in a local environment JSON file outside Git, then run:
+
+```powershell
+postman collection run cvsu-animal-api/tests/Campus-Animal-Care.postman_collection.json -e $localEnvironmentFile --working-dir $fixtureDir --no-report-events
+```
+
+The CLI and Python runs each passed all 32 cases against separate disposable
+databases. See [API test results](cvsu-animal-api/tests/RESULTS.md).
