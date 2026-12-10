@@ -1,0 +1,2074 @@
+{
+  "info": {
+    "name": "Campus Animal Care API — ITEC111",
+    "description": "32 local HTTP cases. Run in collection order against a freshly seeded disposable database. See the repository README for environment variables and upload fixtures.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/New%20folder/ITEC/cvsu-animal-api/api/v1/index.php",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const baseUrl = pm.variables.replaceIn(\"{{baseUrl}}\");",
+          "if (!/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::[0-9]{1,5})?\\/(?:[A-Za-z0-9_.%-]+\\/)*api\\/v1\\/index\\.php$/.test(baseUrl) ||",
+          "    pm.environment.get(\"useDisposableFixture\") !== \"yes\") {",
+          "    console.error(\"Select the local test environment and confirm the isolated fixture using useDisposableFixture=yes.\");",
+          "    pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /reports",
+      "item": [
+        {
+          "name": "TC-001 Create synthetic report",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"reportId\", \"reportCode\", \"deleteId\", \"adminCookie\", \"adminCsrf\", \"responderCookie\", \"responderCsrf\"].forEach(key => pm.environment.unset(key));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-001 Create synthetic report returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"TC-001 Create synthetic report response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.status).to.equal(\"Pending\");",
+                  "    pm.expect(result.data.id).to.be.a(\"number\").above(0);",
+                  "    pm.expect(result.data.report_id).to.match(/^RPT-[A-F0-9]{16}$/);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.environment.set(\"reportId\", String(data.id));",
+                  "    pm.environment.set(\"reportCode\", data.report_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Dog\",\n  \"animal_condition\": \"Injured\",\n  \"description\": \"Test dog with a limp.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\",\n  \"reporter_name\": \"Test Reporter\",\n  \"reporter_email\": \"reporter@example.com\",\n  \"reporter_phone\": \"09123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-002 Require reporter name",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-002 Require reporter name returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-002 Require reporter name response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.reporter_name).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Dog\",\n  \"animal_condition\": \"Injured\",\n  \"description\": \"Test dog with a limp.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\",\n  \"reporter_email\": \"reporter@example.com\",\n  \"reporter_phone\": \"09123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-003 Reject invalid phone",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-003 Reject invalid phone returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-003 Reject invalid phone response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.reporter_phone).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Dog\",\n  \"animal_condition\": \"Injured\",\n  \"description\": \"Test dog with a limp.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\",\n  \"reporter_name\": \"Test Reporter\",\n  \"reporter_email\": \"reporter@example.com\",\n  \"reporter_phone\": \"12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-004 Reject unsupported animal type",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-004 Reject unsupported animal type returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-004 Reject unsupported animal type response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.animal_type).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Bird\",\n  \"animal_condition\": \"Injured\",\n  \"description\": \"Test dog with a limp.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\",\n  \"reporter_name\": \"Test Reporter\",\n  \"reporter_email\": \"reporter@example.com\",\n  \"reporter_phone\": \"09123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-005 Reject malformed JSON",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-005 Reject malformed JSON returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"TC-005 Reject malformed JSON response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Invalid JSON body\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /track/{reportCode}/images",
+      "item": [
+        {
+          "name": "TC-006 Upload JPEG",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"reportCode\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-006 Upload JPEG returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"TC-006 Upload JPEG response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.report_id).to.equal(pm.environment.get(\"reportCode\"));",
+                  "    pm.expect(result.data.image_count).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/{{reportCode}}/images",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test.jpg"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-007 Reject PDF",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"reportCode\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-007 Reject PDF returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-007 Reject PDF response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.photo).to.equal(\"Only JPG and PNG photos are allowed\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/{{reportCode}}/images",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test.pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-008 Reject photo over 10 MiB",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"reportCode\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-008 Reject photo over 10 MiB returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-008 Reject photo over 10 MiB response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.photo).to.equal(\"Photo must not exceed 10 MB\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/{{reportCode}}/images",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "large.jpg"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-009 Reject upload for unknown report",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-009 Reject upload for unknown report returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"TC-009 Reject upload for unknown report response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Report not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/RPT-0000000000000000/images",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test.jpg"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /track/{reportCode}",
+      "item": [
+        {
+          "name": "TC-010 Track submitted report",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"reportCode\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-010 Track submitted report returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-010 Track submitted report response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.report_id).to.equal(pm.environment.get(\"reportCode\"));",
+                  "    pm.expect(result.data.status).to.equal(\"Pending\");",
+                  "    pm.expect(result.data).not.to.have.property(\"reporter_email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/{{reportCode}}"
+          }
+        },
+        {
+          "name": "TC-011 Unknown tracking code",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-011 Unknown tracking code returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"TC-011 Unknown tracking code response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Report not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/track/RPT-0000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/auth/login",
+      "item": [
+        {
+          "name": "TC-012 Admin login",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const password = pm.environment.get(\"adminPassword\");",
+                  "if (!password) {",
+                  "    console.error(\"Set the local adminPassword environment variable.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "pm.variables.set(\"adminPasswordJson\", JSON.stringify(password).slice(1, -1));",
+                  "pm.environment.unset(\"adminCookie\");",
+                  "pm.environment.unset(\"adminCsrf\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-012 Admin login returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-012 Admin login response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.user.role).to.equal(\"admin\");",
+                  "    pm.expect(result.data.csrf_token).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/PHPSESSID=[^;]+/);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const cookie = pm.response.headers.all()",
+                  "        .filter(header => header.key.toLowerCase() === \"set-cookie\")",
+                  "        .map(header => header.value.match(/^PHPSESSID=[^;]+/))",
+                  "        .filter(Boolean).pop();",
+                  "    const data = pm.response.json().data;",
+                  "    if (cookie && data.user.role === \"admin\" && data.csrf_token) {",
+                  "        pm.environment.set(\"adminCookie\", cookie[0]);",
+                  "        pm.environment.set(\"adminCsrf\", data.csrf_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Admin\",\n  \"password\": \"{{adminPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-013 Reject incorrect password",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"wrongPasswordJson\", JSON.stringify(pm.environment.get(\"adminPassword\") + \"-incorrect\").slice(1, -1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-013 Reject incorrect password returns HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"TC-013 Reject incorrect password response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Invalid username or password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Admin\",\n  \"password\": \"{{wrongPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-014 Require password",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-014 Require password returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-014 Require password response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.password).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /reports",
+      "item": [
+        {
+          "name": "TC-015 List reports as admin",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-015 List reports as admin returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-015 List reports as admin response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data).to.be.an(\"array\");",
+                  "    pm.expect(result.pagination.total_records).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports"
+          }
+        },
+        {
+          "name": "TC-016 Reject anonymous listing",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-016 Reject anonymous listing returns HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"TC-016 Reject anonymous listing response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Unauthorized. Please log in first.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports"
+          }
+        },
+        {
+          "name": "TC-017 Filter pending dog reports",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-017 Filter pending dog reports returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-017 Filter pending dog reports response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.map(item => item.report_id)).to.eql([pm.environment.get(\"reportCode\")]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports?status=Pending&animal_type=Dog"
+          }
+        },
+        {
+          "name": "TC-018 Reject invalid status filter",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-018 Reject invalid status filter returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-018 Reject invalid status filter response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.status).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports?status=Done"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /reports/{id}",
+      "item": [
+        {
+          "name": "TC-019 Retrieve report and photo",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-019 Retrieve report and photo returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-019 Retrieve report and photo response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(result.data.id)).to.equal(pm.environment.get(\"reportId\"));",
+                  "    pm.expect(result.data.images).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}"
+          }
+        },
+        {
+          "name": "TC-020 Unknown report details",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-020 Unknown report details returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"TC-020 Unknown report details response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Report not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /reports/{id}/status",
+      "item": [
+        {
+          "name": "TC-022 Reject Pending-to-Resolved transition",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-022 Reject Pending-to-Resolved transition returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-022 Reject Pending-to-Resolved transition response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.status).to.equal(\"Status cannot change from Pending to Resolved\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Resolved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-021 Advance Pending to Verified",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-021 Advance Pending to Verified returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-021 Advance Pending to Verified response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.previous_status).to.equal(\"Pending\");",
+                  "    pm.expect(result.data.status).to.equal(\"Verified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Verified\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /reports/{id}/responses",
+      "item": [
+        {
+          "name": "TC-023 Record response",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const manilaNow = new Date(Date.now() + 8 * 60 * 60 * 1000);",
+                  "pm.variables.set(\"responseTimeManila\", manilaNow.toISOString().slice(0, 19).replace(\"T\", \" \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-023 Record response returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"TC-023 Record response response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.report_id).to.equal(pm.environment.get(\"reportCode\"));",
+                  "    pm.expect(result.data.action_taken).to.equal(\"Checked the animal.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}/responses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"responder_name\": \"Test Responder\",\n  \"action_taken\": \"Checked the animal.\",\n  \"response_at\": \"{{responseTimeManila}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-024 Require action taken",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "const manilaNow = new Date(Date.now() + 8 * 60 * 60 * 1000);",
+                  "pm.variables.set(\"responseTimeManila\", manilaNow.toISOString().slice(0, 19).replace(\"T\", \" \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-024 Require action taken returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-024 Require action taken response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.action_taken).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}/responses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"responder_name\": \"Test Responder\",\n  \"response_at\": \"{{responseTimeManila}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT /reports/{id}",
+      "item": [
+        {
+          "name": "TC-025 Edit report",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-025 Edit report returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-025 Edit report response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.report_id).to.equal(pm.environment.get(\"reportCode\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Dog\",\n  \"animal_condition\": \"Injured\",\n  \"description\": \"The animal was checked near the guard post.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-026 Require animal condition",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"reportId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-026 Require animal condition returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"TC-026 Require animal condition response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.errors.animal_condition).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{reportId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animal_type\": \"Dog\",\n  \"description\": \"The animal was checked near the guard post.\",\n  \"building_area\": \"Main Gate\",\n  \"specific_location\": \"Near the guard post\",\n  \"coordinates\": \"Lat: 14.196, Lng: 120.877\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /reports/{id}",
+      "item": [
+        {
+          "name": "Setup / check — Find disposable deletion report",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Setup / check — Find disposable deletion report returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Setup / check — Find disposable deletion report response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.some(item => item.report_id === \"RPT-0000000000000001\")).to.equal(true);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const fixture = pm.response.json().data.find(item => item.report_id === \"RPT-0000000000000001\");",
+                  "    if (fixture) pm.environment.set(\"deleteId\", String(fixture.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports?animal_type=Cat"
+          }
+        },
+        {
+          "name": "Setup / check — Start separate responder session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const password = pm.environment.get(\"responderPassword\");",
+                  "if (!password) {",
+                  "    console.error(\"Set the local responderPassword environment variable.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "pm.variables.set(\"responderPasswordJson\", JSON.stringify(password).slice(1, -1));",
+                  "pm.environment.unset(\"responderCookie\");",
+                  "pm.environment.unset(\"responderCsrf\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Setup / check — Start separate responder session returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Setup / check — Start separate responder session response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.user.role).to.equal(\"responder\");",
+                  "    pm.expect(result.data.csrf_token).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/PHPSESSID=[^;]+/);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const cookie = pm.response.headers.all()",
+                  "        .filter(header => header.key.toLowerCase() === \"set-cookie\")",
+                  "        .map(header => header.value.match(/^PHPSESSID=[^;]+/))",
+                  "        .filter(Boolean).pop();",
+                  "    const data = pm.response.json().data;",
+                  "    if (cookie && data.user.role === \"responder\" && data.csrf_token) {",
+                  "        pm.environment.set(\"responderCookie\", cookie[0]);",
+                  "        pm.environment.set(\"responderCsrf\", data.csrf_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"vet_responder\",\n  \"password\": \"{{responderPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-028 Reject responder deletion",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"responderCookie\") || !pm.environment.get(\"responderCsrf\") || !pm.environment.get(\"deleteId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-028 Reject responder deletion returns HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"TC-028 Reject responder deletion response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"You do not have permission to delete reports\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{responderCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{responderCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{deleteId}}"
+          }
+        },
+        {
+          "name": "TC-027 Delete fixture as admin",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\") || !pm.environment.get(\"deleteId\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-027 Delete fixture as admin returns HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"TC-027 Delete fixture as admin response fields\", () => {",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/{{deleteId}}"
+          }
+        },
+        {
+          "name": "TC-029 Unknown report deletion",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-029 Unknown report deletion returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"TC-029 Unknown report deletion response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Report not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cross-endpoint checks",
+      "item": [
+        {
+          "name": "TC-030 Reject unsupported login method",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-030 Reject unsupported login method returns HTTP 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"TC-030 Reject unsupported login method response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(pm.response.headers.get(\"Allow\")).to.include(\"POST\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "TC-031 Reject expired responder session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"responderCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "// The dedicated Apache fixture must use CAMPUS_API_SESSION_TIMEOUT=5.",
+                  "setTimeout(() => {}, 6500);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-031 Reject expired responder session returns HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"TC-031 Reject expired responder session response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Unauthorized. Please log in first.\");",
+                  "});",
+                  "if (pm.response.code === 401) {",
+                  "    pm.environment.unset(\"responderCookie\");",
+                  "    pm.environment.unset(\"responderCsrf\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{responderCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/logout",
+      "item": [
+        {
+          "name": "Setup / check — Refresh admin session for logout",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const password = pm.environment.get(\"adminPassword\");",
+                  "if (!password) {",
+                  "    console.error(\"Set the local adminPassword environment variable.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "pm.variables.set(\"adminPasswordJson\", JSON.stringify(password).slice(1, -1));",
+                  "pm.environment.unset(\"adminCookie\");",
+                  "pm.environment.unset(\"adminCsrf\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Setup / check — Refresh admin session for logout returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Setup / check — Refresh admin session for logout response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.data.user.role).to.equal(\"admin\");",
+                  "    pm.expect(result.data.csrf_token).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/PHPSESSID=[^;]+/);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const cookie = pm.response.headers.all()",
+                  "        .filter(header => header.key.toLowerCase() === \"set-cookie\")",
+                  "        .map(header => header.value.match(/^PHPSESSID=[^;]+/))",
+                  "        .filter(Boolean).pop();",
+                  "    const data = pm.response.json().data;",
+                  "    if (cookie && data.user.role === \"admin\" && data.csrf_token) {",
+                  "        pm.environment.set(\"adminCookie\", cookie[0]);",
+                  "        pm.environment.set(\"adminCsrf\", data.csrf_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Admin\",\n  \"password\": \"{{adminPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-032 Log out admin",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\") || !pm.environment.get(\"adminCsrf\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TC-032 Log out admin returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"TC-032 Log out admin response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(true);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Logout successful\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{adminCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Setup / check — Verify previous cookie is rejected",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"adminCookie\")) {",
+                  "    console.error(\"Run the setup requests and earlier cases first.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Setup / check — Verify previous cookie is rejected returns HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Setup / check — Verify previous cookie is rejected response fields\", () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.success).to.equal(false);",
+                  "    pm.expect(result.message).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(result.message).to.equal(\"Unauthorized. Please log in first.\");",
+                  "});",
+                  "if (pm.response.code === 401) {",
+                  "    pm.environment.unset(\"adminCookie\");",
+                  "    pm.environment.unset(\"adminCsrf\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports"
+          }
+        }
+      ]
+    }
+  ]
+}
