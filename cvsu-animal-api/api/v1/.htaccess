@@ -1,0 +1,2 @@
+DirectoryIndex index.php
+FallbackResource /cvsu-animal-api/api/v1/index.php

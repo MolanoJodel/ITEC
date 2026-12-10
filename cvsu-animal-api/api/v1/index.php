@@ -30,7 +30,7 @@ function db(): mysqli {
     static $c=null;
     if ($c===null) {
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
-        $c=new mysqli(API_DB_HOST,API_DB_USER,API_DB_PASSWORD,API_DB_NAME);
+        $c=new mysqli(API_DB_HOST,API_DB_USER,API_DB_PASSWORD,API_DB_NAME,API_DB_PORT);
         $c->set_charset('utf8mb4'); $c->query("SET time_zone = '+08:00'");
     }
     return $c;
