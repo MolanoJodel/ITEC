@@ -6,7 +6,7 @@ their own PHP handlers and authentication.
 
 ## Run the API test suite locally
 
-Use PHP 8.2 or newer with mysqli (mysqlnd), mbstring and fileinfo, MariaDB or
+Use PHP 8.0 or newer with mysqli (mysqlnd), mbstring and fileinfo, MariaDB or
 MySQL, and Python 3. From the repository root, create a **fresh, empty test
 database** called `cvsu_animal_api_test` and import
 `cvsu-animal-api/tests/schema.sql`. The schema contains no reports or accounts.
@@ -42,8 +42,19 @@ On Windows PowerShell, set an environment variable with
    database before each full run because the cases change records and consume
    the API's rate-limit window.
 
-For manual API requests on XAMPP, use the same API path under Apache if
-`AllowOverride` permits the included `.htaccess` fallback. The test runner
-defaults to the PHP server on port 8765.
+## Postman with XAMPP Apache
+
+Use the same host and port as the website. Append `api/v1/index.php/auth/login`
+to the project's browser URL and send a POST request with a JSON username and
+password. For example, if the website is at
+`http://localhost/New%20folder/ITEC/cvsu-animal-api/`, the login URL is
+`http://localhost/New%20folder/ITEC/cvsu-animal-api/api/v1/index.php/auth/login`.
+
+Use the same host and API base for all requests so Postman can reuse the login
+cookie. Set `X-CSRF-Token` to the token from the login response for protected
+write operations. If Apache has mod_rewrite enabled and permits the included
+`.htaccess` rules, the shorter path without `index.php` also works.
+
+The automated test runner defaults to the separate PHP server on port 8765.
 
 The test database and accounts are intended for localhost use.

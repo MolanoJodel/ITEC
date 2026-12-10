@@ -10,17 +10,17 @@ require __DIR__.'/config.php';
 require dirname(__DIR__,2).'/php/rate_limit.php';
 const STATES = ['Pending','Verified','In Progress','Resolved'];
 const CONDITIONS = ['Injured','Sick','Weak','Aggressive','Dead','Other'];
-function out(int $code, array $payload = []): never {
+function out(int $code, array $payload = []): void {
     http_response_code($code);
     if ($code !== 204) echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
 }
-function fail(int $code, string $msg, array $errors = []): never {
+function fail(int $code, string $msg, array $errors = []): void {
     $r = ['success'=>false,'message'=>$msg];
     if ($errors) $r['errors']=$errors;
     out($code,$r);
 }
-function ok(int $code,string $msg,mixed $data=null,array $extra=[]): never {
+function ok(int $code,string $msg,mixed $data=null,array $extra=[]): void {
     $r=['success'=>true,'message'=>$msg];
     if ($data!==null) $r['data']=$data;
     out($code,$r+$extra);
@@ -36,7 +36,12 @@ function db(): mysqli {
     return $c;
 }
 function q(string $sql,array $args=[]): mysqli_stmt {
-    $s=db()->prepare($sql); $s->execute($args); return $s;
+    $statement = db()->prepare($sql);
+    if ($args) {
+        $statement->bind_param(str_repeat('s', count($args)), ...$args);
+    }
+    $statement->execute();
+    return $statement;
 }
 function one(string $sql,array $args=[]): ?array { return q($sql,$args)->get_result()->fetch_assoc() ?: null; }
 function rows(string $sql,array $args=[]): array { return q($sql,$args)->get_result()->fetch_all(MYSQLI_ASSOC); }
@@ -82,13 +87,13 @@ function rate(string $action,int $max,int $seconds): void {
     if(!$r['allowed']) {header('Retry-After: '.$r['retry_after']); fail(429,'Too many requests. Please try again later.');}
 }
 function startSession(): void {
+    global $apiBasePath;
     if(session_status()===PHP_SESSION_ACTIVE)return;
     ini_set('session.use_strict_mode','1'); ini_set('session.use_only_cookies','1'); ini_set('session.use_trans_sid','0');
     ini_set('session.gc_maxlifetime',(string)(API_SESSION_TIMEOUT+300));
     session_name('PHPSESSID');
-    $path=rtrim(dirname($_SERVER['SCRIPT_NAME']),'/\\');
-    // Cookie confined to this API; avoid mixing with legacy dashboard sessions.
-    if(!str_ends_with($path,'/api/v1')) $path='/cvsu-animal-api/api/v1';
+    // Keep the URL-encoded project prefix so Postman matches the cookie path.
+    $path = $apiBasePath;
     session_set_cookie_params(['lifetime'=>0,'path'=>$path,'secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
     session_start();
 }
@@ -140,8 +145,11 @@ function route(string $path,string $method): array {
 try {
     if(!in_array($_SERVER['REMOTE_ADDR']??'', ['127.0.0.1','::1','::ffff:127.0.0.1'],true)) fail(403,'This API testing copy accepts local requests only');
     $uri=parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
-    if(!is_string($uri)||!preg_match('#/api/v1(/.*)?$#D',$uri,$match)) fail(404,'Route not found');
-    $path=rtrim($match[1]??'','/')?:'/';
+    if (!is_string($uri) || !preg_match('#^(.*/api/v1)(?:/index\.php)?(/.*)?$#D', $uri, $match)) {
+        fail(404, 'Route not found');
+    }
+    $apiBasePath = $match[1];
+    $path = rtrim($match[2] ?? '', '/') ?: '/';
     [$op,$arg]=route($path,$_SERVER['REQUEST_METHOD']??'GET');
     switch($op){
         case 'create':

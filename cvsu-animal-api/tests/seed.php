@@ -23,8 +23,18 @@ try {
     $insertUser = $db->prepare(
         'INSERT INTO api_users (username, full_name, password_hash, role) VALUES (?, ?, ?, ?)'
     );
-    $insertUser->execute(['Admin', 'Test Administrator', password_hash($adminPassword, PASSWORD_DEFAULT), 'admin']);
-    $insertUser->execute(['vet_responder', 'Test Responder', password_hash($responderPassword, PASSWORD_DEFAULT), 'responder']);
+    $insertUser->bind_param('ssss', $username, $fullName, $hash, $role);
+    $username = 'Admin';
+    $fullName = 'Test Administrator';
+    $hash = password_hash($adminPassword, PASSWORD_DEFAULT);
+    $role = 'admin';
+    $insertUser->execute();
+
+    $username = 'vet_responder';
+    $fullName = 'Test Responder';
+    $hash = password_hash($responderPassword, PASSWORD_DEFAULT);
+    $role = 'responder';
+    $insertUser->execute();
 
     $db->query("INSERT INTO reports
         (report_id, animal_type, animal_condition, description, building_area, specific_location,
