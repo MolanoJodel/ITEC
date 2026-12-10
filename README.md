@@ -44,17 +44,97 @@ On Windows PowerShell, set an environment variable with
 
 ## Postman with XAMPP Apache
 
-Use the same host and port as the website. Append `api/v1/index.php/auth/login`
-to the project's browser URL and send a POST request with a JSON username and
-password. For example, if the website is at
-`http://localhost/New%20folder/ITEC/cvsu-animal-api/`, the login URL is
-`http://localhost/New%20folder/ITEC/cvsu-animal-api/api/v1/index.php/auth/login`.
+Start Apache and MySQL in the XAMPP Control Panel. Use the same host and port
+as the website. For the checkout in `C:/xampp/htdocs/New folder/ITEC`, send
+`POST` to:
 
-Use the same host and API base for all requests so Postman can reuse the login
-cookie. Set `X-CSRF-Token` to the token from the login response for protected
-write operations. If Apache has mod_rewrite enabled and permits the included
-`.htaccess` rules, the shorter path without `index.php` also works.
+```text
+http://localhost/New%20folder/ITEC/cvsu-animal-api/api/v1/index.php/auth/login
+```
 
-The automated test runner defaults to the separate PHP server on port 8765.
+The `index.php` form uses Apache's PHP PATH_INFO routing. If Apache returns
+its own 404 for this URL, check that the site URL works and that the PHP
+handler for the API directory accepts path info (`AcceptPathInfo On`).
+The shorter route requires `mod_rewrite` and permission for the included
+`.htaccess` rules. Keep the percent-encoded space in the URL.
 
-The test database and accounts are intended for localhost use.
+### Prepare the isolated fixture
+
+1. For the full suite, create an empty disposable database, such as
+   `cvsu_animal_api_postman`, and import `cvsu-animal-api/tests/schema.sql`
+   into it. Set `CAMPUS_API_DB_NAME` to that database for both Apache and the
+   seeder. Leave the website database and its accounts in place.
+2. Set `CAMPUS_API_SESSION_TIMEOUT=5` for Apache's API directory while running
+   the expiry case. For XAMPP's Apache PHP module, use Apache's local
+   configuration with `mod_env` enabled, for example:
+
+   ```apache
+   <Directory "C:/xampp/htdocs/New folder/ITEC/cvsu-animal-api/api/v1">
+       SetEnv CAMPUS_API_DB_NAME cvsu_animal_api_postman
+       SetEnv CAMPUS_API_SESSION_TIMEOUT 5
+   </Directory>
+   ```
+
+   Set the other database variables there if your local MySQL setup requires
+   them. Restart Apache. Set the database and test password variables in the
+   PowerShell session that runs `tests/seed.php` with XAMPP's `php.exe`.
+   The seeder hashes both passwords and creates the report used for deletion.
+3. Confirm the PHP version and `mysqli` with mysqlnd, `mbstring`, and
+   `fileinfo` in Apache's PHP runtime. The CLI and Apache can load different
+   PHP configurations. For the oversize photo case, set Apache's PHP
+   `upload_max_filesize=12M` and `post_max_size=16M`, then restart Apache.
+   Make sure the project's `uploads` directory is writable.
+
+### Import and run locally
+
+1. Import
+   [Campus-Animal-Care.postman_collection.json](cvsu-animal-api/tests/Campus-Animal-Care.postman_collection.json)
+   into Postman Desktop. For the web app, launch the Desktop Agent on the
+   same Windows machine, then select **Desktop Agent** in the footer. If the
+   browser blocks the connection, open the Postman site's browser permissions
+   and allow **Local network access** or **Loopback network** when present.
+   Reload the web app and confirm the agent is connected in the Windows
+   notification area. The Cloud Agent cannot reach localhost.
+   [Postman Desktop Agent troubleshooting](https://support.postman.com/hc/en-us/articles/4411117300375-I-m-having-trouble-with-the-Desktop-Agent)
+   · [Chrome site permission guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access)
+2. Select a local Postman environment and enter `adminPassword` and
+   `responderPassword` as local values. Set `useDisposableFixture` to
+   `yes` after confirming Apache is using the disposable schema. The
+   collection's `baseUrl` already points to this checkout. Adjust it for a
+   different localhost port or path if needed.
+3. Create the upload files in Postman's configured working directory. From
+   the repository root in PowerShell, point `$fixtureDir` at that directory
+   and run:
+
+   ```powershell
+   $fixtureDir = Read-Host 'Postman working directory'
+   $photo = [Convert]::FromBase64String(
+       (Get-Content -Raw -LiteralPath 'cvsu-animal-api/tests/fixture.jpg.base64')
+   )
+   [IO.File]::WriteAllBytes((Join-Path $fixtureDir 'test.jpg'), $photo)
+   [IO.File]::WriteAllBytes((Join-Path $fixtureDir 'test.pdf'), [Text.Encoding]::ASCII.GetBytes('%PDF-1.4'))
+   $largePhoto = [byte[]]::new(10MB + 1)
+   [Array]::Copy($photo, $largePhoto, $photo.Length)
+   [IO.File]::WriteAllBytes((Join-Path $fixtureDir 'large.jpg'), $largePhoto)
+   ```
+
+   If Postman shows a missing file, select it locally in the relevant request's
+   **Body → form-data** row. Use `test.jpg` for TC-006 and TC-009,
+   `test.pdf` for TC-007, and `large.jpg` for TC-008.
+4. Run the entire collection once using the local Collection Runner. Keep its
+   saved order and use zero request delay. Login scripts save separate
+   `PHPSESSID` and CSRF values for admin and responder in the local
+   environment. Session requests send the appropriate cookie explicitly and
+   protected writes add `X-CSRF-Token`. TC-001 saves both report IDs.
+   TC-022 runs before TC-021 and TC-028 runs before TC-027 to preserve their
+   starting conditions. TC-031 waits for the five-second timeout.
+5. Start with a fresh disposable fixture for each full run. Clear saved
+   session values if the run stops early. For evidence, use the results of
+   TC-001, TC-006, TC-010, TC-012, TC-015, TC-019, TC-021, TC-023, TC-025,
+   TC-027, and TC-032. Redact credentials, cookies, CSRF tokens, and personal
+   information before sharing captures or exports.
+
+The Python runner also supports Apache. Set `CAMPUS_API_BASE_URL` to
+the login URL through `index.php`, omit `/auth/login`, and use a fresh
+fixture separate from the Postman run. The runner defaults to the standalone
+PHP server on port 8765.
